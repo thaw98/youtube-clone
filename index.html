@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube</title>
+  <link rel="icon" href="https://www.youtube.com/s/desktop/7c155e84/img/favicon.ico">
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+
+  <style>
+    :root{
+      --bg: #f9f9f9;
+      --surface: #ffffff;
+      --border: #e6e6e6;
+      --text: #0f0f0f;
+      --muted: #606060;
+      --chip: #f1f1f1;
+      --chip-active: #0f0f0f;
+      --chip-active-text: #fff;
+      --shadow: 0 1px 2px rgba(0,0,0,.08);
+      --radius: 14px;
+      --sidebar-expanded: 240px;
+      --sidebar-collapsed: 76px;
+      --topbar-h: 56px;
+    }
+    html{ font-size: 16px; }
+    body{
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ===== Topbar ===== */
+    header.topbar{
+      position: sticky;
+      top: 0;
+      z-index: 1200;
+      height: var(--topbar-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* YouTube logo */
+    .yt-logo{
+      width: 34px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,.12));
+    }
+    .yt-logo svg{
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .search-wrap{
+      max-width: 720px;
+      width: 100%;
+    }
+    .search-input{
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .icon-btn{
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      border: 1px solid transparent;
+      background: transparent;
+    }
+    .icon-btn:hover{ background: #f2f2f2; }
+
+    /* ===== Mobile Search Overlay ===== */
+    .mobile-search{
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--topbar-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 1300;
+      transform: translateY(-110%);
+      transition: transform .2s ease;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    body.mobile-search-open .mobile-search{
+      transform: translateY(0);
+    }
+    body.mobile-search-open{
+      overflow: hidden;
+    }
+    .mobile-search .ms-input{ flex: 1; }
+    .mobile-search .form-control{
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .mobile-search .btn{ border-radius: 999px; }
+
+    .ms-pill{
+      flex: 1;
+      display: flex;
+      align-items: center;
+      border: 1px solid #dcdcdc;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #fff;
+      height: 40px;
+      box-shadow: 0 1px 0 rgba(0,0,0,.03);
+    }
+    .ms-pill input{
+      border: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+      height: 100%;
+      padding: 0 14px;
+      font-size: 1rem;
+      flex: 1;
+    }
+    .ms-pill button{
+      border: 0;
+      height: 100%;
+      width: 52px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      border-left: 1px solid #dcdcdc;
+    }
+    .ms-pill button:active{ background: #f3f3f3; }
+
+    /* ===== App layout ===== */
+    main.app{
+      display: grid;
+      grid-template-columns: var(--sidebar-expanded) 1fr;
+      min-height: calc(100vh - var(--topbar-h));
+    }
+
+    /* ===== Sidebar ===== */
+    aside.sidebar{
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: var(--topbar-h);
+      height: calc(100vh - var(--topbar-h));
+      overflow-y: auto;
+      padding: 10px;
+      transition: width .2s ease, transform .2s ease;
+      width: var(--sidebar-expanded);
+      z-index: 1000;
+    }
+    .sidebar nav a{
+      text-decoration: none;
+      color: var(--text);
+    }
+    .side-item{
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .side-item:hover{ background: #f2f2f2; }
+    .side-item.active{
+      background: #e9e9e9;
+      font-weight: 600;
+    }
+    .side-item i{
+      font-size: 1.25em;
+      color: #111;
+    }
+    .side-label{
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .side-section-title{
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 10px 12px 6px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    /* Collapsed state (desktop + tablet toggle) */
+    body.sidebar-collapsed main.app{
+      grid-template-columns: var(--sidebar-collapsed) 1fr;
+    }
+    body.sidebar-collapsed aside.sidebar{
+      width: var(--sidebar-collapsed);
+      padding: 10px 8px;
+    }
+    body.sidebar-collapsed .side-item{
+      grid-template-columns: 1fr;
+      justify-items: center;
+      padding: 12px 10px;
+    }
+    body.sidebar-collapsed .side-label,
+    body.sidebar-collapsed .side-section-title{
+      display: none;
+    }
+
+    /* ===== Content ===== */
+    section.content{ padding: 18px 18px 28px; }
+
+    /* Chips */
+    .chips{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 8px 0 14px;
+    }
+    .chip{
+      border: 1px solid var(--border);
+      background: var(--chip);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip.active{
+      background: var(--chip-active);
+      color: var(--chip-active-text);
+      border-color: var(--chip-active);
+    }
+
+    /* Section title */
+    .section-title{
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 6px 0 14px;
+    }
+
+    /* Video card */
+    .video-card{ border: 0; background: transparent; }
+    .thumb{
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: relative;
+      background: #ddd;
+      box-shadow: var(--shadow);
+    }
+    .thumb img{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      aspect-ratio: 16/9;
+    }
+    .duration{
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(0,0,0,.78);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .meta{
+      display: grid;
+      grid-template-columns: 40px 1fr 24px;
+      gap: 10px;
+      padding-top: 10px;
+      align-items: start;
+    }
+    .channel-pic{
+      width: 36px; height: 36px;
+      border-radius: 999px;
+      background: #bbb;
+      overflow: hidden;
+    }
+    .channel-pic img{
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .title{
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+    }
+    .subtext{
+      color: var(--muted);
+      font-size: 0.8125rem;
+      margin-top: 4px;
+    }
+
+    /* ===== Sign in button ===== */
+    .signin-btn{
+      border: 1px solid #1a73e8;
+      color: #1a73e8;
+      background: transparent;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 500;
+      font-size: 0.875rem;
+    }
+    .signin-btn:hover{ background: rgba(26,115,232,0.08); }
+
+    /* Tablet */
+    @media (min-width: 768px) and (max-width: 991.98px) {
+      .search-wrap { max-width: 400px; }
+    }
+    /* Laptop (1024–1366) */
+    @media (min-width: 992px) and (max-width: 1399.98px) {
+      .search-wrap { max-width: 520px; }
+    }
+    /* Laptop L / Desktop (1440+) */
+    @media (min-width: 1400px) {
+      .search-wrap { max-width: 720px; }
+    }
+
+    .signin-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: max-content;
+    }
+
+    @media (max-width: 375px) {
+      .signin-btn { padding: 6px 8px; font-size: 0.75rem; gap: 6px; }
+      .signin-btn i { font-size: 1rem; }
+    }
+
+    @media (max-width: 767.98px){
+      main.app{ grid-template-columns: 1fr; }
+      aside.sidebar{
+        position: fixed;
+        top: var(--topbar-h);
+        left: 0;
+        height: calc(100vh - var(--topbar-h));
+        transform: translateX(-105%);
+        width: var(--sidebar-expanded);
+        z-index: 1250;
+        box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      }
+      body.mobile-sidebar-open aside.sidebar{ transform: translateX(0); }
+      body.mobile-sidebar-open .backdrop{ display: block; }
+      .backdrop{
+        display: none;
+        position: fixed;
+        inset: var(--topbar-h) 0 0 0;
+        background: rgba(0,0,0,.35);
+        z-index: 1240;
+      }
+      body.sidebar-collapsed main.app{ grid-template-columns: 1fr; }
+      body.sidebar-collapsed aside.sidebar{ width: var(--sidebar-expanded); }
+      body.sidebar-collapsed .side-label,
+      body.sidebar-collapsed .side-section-title{ display: block; }
+      body.sidebar-collapsed .side-item{
+        grid-template-columns: 44px 1fr;
+        justify-items: start;
+      }
+    }
+
+    /* No results */
+    .no-results{
+      display: none;
+      border: 1px dashed #d0d0d0;
+      border-radius: 14px;
+      padding: 22px;
+      background: #fff;
+      color: #333;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Mobile Search Overlay -->
+  <div class="mobile-search d-md-none" id="mobileSearch" aria-label="Mobile search bar" aria-hidden="true">
+    <button class="icon-btn" id="mobileSearchClose" aria-label="Close search">
+      <i class="bi bi-arrow-left fs-4"></i>
+    </button>
+
+    <form class="ms-pill" id="mobileSearchForm" role="search" aria-label="Search">
+      <input id="mobileSearchInput" type="search" placeholder="Search" aria-label="Search" autocomplete="off" />
+      <button type="submit" aria-label="Search submit">
+        <i class="bi bi-search fs-5"></i>
+      </button>
+    </form>
+  </div>
+
+  <!-- ===== Top Navigation ===== -->
+  <header class="topbar">
+    <div class="container-fluid h-100">
+      <div class="d-flex align-items-center justify-content-between h-100 gap-2">
+
+        <!-- Left: Hamburger + Brand -->
+        <div class="d-flex align-items-center gap-2">
+          <button id="hamburger" class="icon-btn" aria-label="Toggle menu" aria-controls="sidebar" aria-expanded="true">
+            <i class="bi bi-list fs-3"></i>
+          </button>
+
+          <a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-dark">
+            <span class="yt-logo" aria-hidden="true">
+              <svg viewBox="0 0 48 34" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="YouTube">
+                <path fill="#FF0000" d="M46.6 5.3c-.5-2-2.1-3.6-4.1-4.1C38.9 0 24 0 24 0S9.1 0 5.5 1.2C3.5 1.7 1.9 3.3 1.4 5.3.2 9 0 17 0 17s.2 8 .8 11.7c.5 2 2.1 3.6 4.1 4.1C9.1 34 24 34 24 34s14.9 0 18.5-1.2c2-.5 3.6-2.1 4.1-4.1.6-3.7.8-11.7.8-11.7s-.2-8-.8-11.7z"/>
+                <path fill="#FFFFFF" d="M19 24.5V9.5L32 17l-13 7.5z"/>
+              </svg>
+            </span>
+            <strong class="fs-5">YouTube</strong>
+          </a>
+        </div>
+
+        <!-- Middle: Desktop/Tablet Search -->
+        <form class="search-wrap d-none d-md-flex align-items-center gap-2" role="search" aria-label="Search videos" id="desktopSearchForm">
+          <div class="input-group">
+            <input id="desktopSearchInput" class="form-control search-input" type="search" placeholder="Search" aria-label="Search"/>
+            <button class="btn btn-outline-secondary search-input" type="submit" aria-label="Search button">
+              <i class="bi bi-search"></i>
+            </button>
+          </div>
+        </form>
+
+        <!-- Right: Mobile search icon + Sign in -->
+        <div class="d-flex align-items-center gap-1">
+          <button id="mobileSearchOpen" class="icon-btn d-md-none" aria-label="Open search">
+            <i class="bi bi-search fs-5"></i>
+          </button>
+
+          <button class="btn signin-btn d-flex align-items-center gap-2">
+            <i class="bi bi-person-circle fs-5"></i>
+            <span>Sign in</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile backdrop -->
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+
+  <!-- ===== App Layout ===== -->
+  <main class="app">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Sidebar navigation">
+      <nav aria-label="Primary">
+        <a class="side-item active" href="#"><i class="bi bi-house-door-fill"></i><span class="side-label">Home</span></a>
+        <a class="side-item" href="#"><i class="bi bi-collection-play"></i><span class="side-label">Shorts</span></a>
+        <a class="side-item" href="#"><i class="bi bi-play-btn"></i><span class="side-label">Subscriptions</span></a>
+
+        <div class="side-section-title">You</div>
+        <a class="side-item" href="#"><i class="bi bi-person-circle"></i><span class="side-label">Your channel</span></a>
+        <a class="side-item" href="#"><i class="bi bi-clock-history"></i><span class="side-label">History</span></a>
+        <a class="side-item" href="#"><i class="bi bi-hand-thumbs-up"></i><span class="side-label">Liked videos</span></a>
+
+        <div class="side-section-title">Explore</div>
+        <a class="side-item" href="#"><i class="bi bi-compass"></i><span class="side-label">Explore</span></a>
+        <a class="side-item" href="#"><i class="bi bi-fire"></i><span class="side-label">Trending</span></a>
+      </nav>
+    </aside>
+
+    <!-- Content -->
+    <section class="content" aria-label="Main content">
+      <div class="chips" role="tablist" aria-label="Categories">
+        <span class="chip active" role="tab" aria-selected="true">All</span>
+        <span class="chip" role="tab">JavaScript</span>
+        <span class="chip" role="tab">CSS</span>
+        <span class="chip" role="tab">Bootstrap</span>
+        <span class="chip" role="tab">UI Design</span>
+        <span class="chip" role="tab">Music</span>
+        <span class="chip" role="tab">Gaming</span>
+        <span class="chip" role="tab">Study</span>
+      </div>
+
+      <header class="d-flex align-items-center justify-content-between">
+        <h2 class="section-title mb-0">Recommended</h2>
+        <span id="videoCount" class="text-muted small fw-medium">0 videos</span>
+      </header>
+
+      <div id="noResults" class="no-results mt-3">
+        <div class="fw-semibold mb-1">No results found</div>
+        <div class="text-muted small">Try different keywords or clear the search.</div>
+      </div>
+
+      <div class="row g-4 mt-1" id="videoGrid">
+        <!-- Card 1 -->
+        <article class="col-12 col-sm-6 col-lg-3" data-category="Bootstrap">
+          <div class="video-card">
+            <a class="thumb d-block" href="#" aria-label="Open video: Build a YouTube-like Layout">
+              <img alt="Video thumbnail" src="https://images.unsplash.com/photo-1526498460520-4c246339dccb?q=80&w=1600&auto=format&fit=crop">
+              <span class="duration">12:24</span>
+            </a>
+            <div class="meta">
+              <a href="#" class="channel-pic" aria-label="Open channel">
+                <img alt="Channel avatar" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=200&auto=format&fit=crop">
+              </a>
+              <div>
+                <a href="#" class="text-decoration-none text-dark">
+                  <h3 class="title">Build a YouTube-like Layout (HTML + CSS + Bootstrap)</h3>
+                </a>
+                <div class="subtext">
+                  <a href="#" class="text-decoration-none subtext d-inline-block">Frontend Lab</a>
+                  <br>182K views • 2 weeks ago
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="col-12 col-sm-6 col-lg-3" data-category="CSS">
+          <div class="video-card">
+            <a class="thumb d-block" href="#" aria-label="Open video: CSS Units Explained">
+              <img alt="Video thumbnail" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1600&auto=format&fit=crop">
+              <span class="duration">9:10</span>
+            </a>
+            <div class="meta">
+              <a href="#" class="channel-pic" aria-label="Open channel">
+                <img alt="Channel avatar" src="https://images.unsplash.com/photo-1544723795-3fb6469f5b39?q=80&w=200&auto=format&fit=crop">
+              </a>
+              <div>
+                <a href="#" class="text-decoration-none text-dark">
+                  <h3 class="title">CSS Units Explained: px, em, rem, %, vw, vh</h3>
+                </a>
+                <div class="subtext">
+                  <a href="#" class="text-decoration-none subtext d-inline-block">CSS School</a>
+                  <br>1.1M views • 1 year ago
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="col-12 col-sm-6 col-lg-3" data-category="JavaScript">
+          <div class="video-card">
+            <a class="thumb d-block" href="#" aria-label="Open video: JavaScript DOM Crash Course">
+              <img alt="Video thumbnail" src="https://images.unsplash.com/photo-1515879218367-8466d910aaa4?q=80&w=1600&auto=format&fit=crop">
+              <span class="duration">18:02</span>
+            </a>
+            <div class="meta">
+              <a href="#" class="channel-pic" aria-label="Open channel">
+                <img alt="Channel avatar" src="https://images.unsplash.com/photo-1502685104226-ee32379fefbe?q=80&w=200&auto=format&fit=crop">
+              </a>
+              <div>
+                <a href="#" class="text-decoration-none text-dark">
+                  <h3 class="title">JavaScript DOM Crash Course</h3>
+                </a>
+                <div class="subtext">
+                  <a href="#" class="text-decoration-none subtext d-inline-block">JS Buddy</a>
+                  <br>640K views • 4 months ago
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="col-12 col-sm-6 col-lg-3" data-category="UI Design">
+          <div class="video-card">
+            <a class="thumb d-block" href="#" aria-label="Open video: UI Design Tips">
+              <img alt="Video thumbnail" src="https://images.unsplash.com/photo-1526498460520-4c246339dccb?q=80&w=1600&auto=format&fit=crop">
+              <span class="duration">7:45</span>
+            </a>
+            <div class="meta">
+              <a href="#" class="channel-pic" aria-label="Open channel">
+                <img alt="Channel avatar" src="https://images.unsplash.com/photo-1527980965255-d3b416303d12?q=80&w=200&auto=format&fit=crop">
+              </a>
+              <div>
+                <a href="#" class="text-decoration-none text-dark">
+                  <h3 class="title">UI Design Tips for Beginners (Clean Layouts)</h3>
+                </a>
+                <div class="subtext">
+                  <a href="#" class="text-decoration-none subtext d-inline-block">Design Daily</a>
+                  <br>92K views • 3 days ago
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 5 -->
+        <article class="col-12 col-sm-6 col-lg-3" data-category="Study">
+          <div class="video-card">
+            <a class="thumb d-block" href="#" aria-label="Open video: Study With Me">
+              <img alt="Video thumbnail" src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=1600&auto=format&fit=crop">
+              <span class="duration">2:00:00</span>
+            </a>
+            <div class="meta">
+              <a href="#" class="channel-pic" aria-label="Open channel">
+                <img alt="Channel avatar" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=200&auto=format&fit=crop">
+              </a>
+              <div>
+                <a href="#" class="text-decoration-none text-dark">
+                  <h3 class="title">Study With Me — Deep Focus Session</h3>
+                </a>
+                <div class="subtext">
+                  <a href="#" class="text-decoration-none subtext d-inline-block">Study Room</a>
+                  <br>420K views • 2 months ago
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 6 -->
+        <article class="col-12 col-sm-6 col-lg-3" data-category="Gaming">
+          <div class="video-card">
+            <a class="thumb d-block" href="#" aria-label="Open video: Gaming Setup Tour">
+              <img alt="Video thumbnail" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1600&auto=format&fit=crop">
+              <span class="duration">10:01</span>
+            </a>
+            <div class="meta">
+              <a href="#" class="channel-pic" aria-label="Open channel">
+                <img alt="Channel avatar" src="https://images.unsplash.com/photo-1519345182560-3f2917c472ef?q=80&w=200&auto=format&fit=crop">
+              </a>
+              <div>
+                <a href="#" class="text-decoration-none text-dark">
+                  <h3 class="title">Gaming Setup Tour (Budget + Clean)</h3>
+                </a>
+                <div class="subtext">
+                  <a href="#" class="text-decoration-none subtext d-inline-block">Game Hub</a>
+                  <br>305K views • 5 months ago
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 7 -->
+        <article class="col-12 col-sm-6 col-lg-3" data-category="UI Design">
+          <div class="video-card">
+            <a class="thumb d-block" href="#" aria-label="Open video: Responsive Web Design">
+              <img alt="Video thumbnail" src="https://images.unsplash.com/photo-1509395176047-4a66953fd231?q=80&w=1600&auto=format&fit=crop">
+              <span class="duration">14:36</span>
+            </a>
+            <div class="meta">
+              <a href="#" class="channel-pic" aria-label="Open channel">
+                <img alt="Channel avatar" src="https://images.unsplash.com/photo-1527980965255-d3b416303d12?q=80&w=200&auto=format&fit=crop">
+              </a>
+              <div>
+                <a href="#" class="text-decoration-none text-dark">
+                  <h3 class="title">Responsive Web Design — Mobile First Approach</h3>
+                </a>
+                <div class="subtext">
+                  <a href="#" class="text-decoration-none subtext d-inline-block">Web Mastery</a>
+                  <br>210K views • 1 month ago
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 8 -->
+        <article class="col-12 col-sm-6 col-lg-3" data-category="Bootstrap">
+          <div class="video-card">
+            <a class="thumb d-block" href="#" aria-label="Open video: Bootstrap Grid System">
+              <img alt="Video thumbnail" src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?q=80&w=1600&auto=format&fit=crop">
+              <span class="duration">11:08</span>
+            </a>
+            <div class="meta">
+              <a href="#" class="channel-pic" aria-label="Open channel">
+                <img alt="Channel avatar" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=200&auto=format&fit=crop">
+              </a>
+              <div>
+                <a href="#" class="text-decoration-none text-dark">
+                  <h3 class="title">Bootstrap Grid System — Complete Guide</h3>
+                </a>
+                <div class="subtext">
+                  <a href="#" class="text-decoration-none subtext d-inline-block">Code Academy</a>
+                  <br>530K views • 6 months ago
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const hamburger = document.getElementById("hamburger");
+    const backdrop = document.getElementById("backdrop");
+
+    const mobileSearchOpen = document.getElementById("mobileSearchOpen");
+    const mobileSearchClose = document.getElementById("mobileSearchClose");
+    const mobileSearchInput = document.getElementById("mobileSearchInput");
+    const mobileSearchForm = document.getElementById("mobileSearchForm");
+
+    const desktopSearchInput = document.getElementById("desktopSearchInput");
+    const desktopSearchForm  = document.getElementById("desktopSearchForm");
+
+    const noResults = document.getElementById("noResults");
+
+    function isPhone() {
+      return window.matchMedia("(max-width: 767.98px)").matches;
+    }
+    function isTablet() {
+      return window.matchMedia("(min-width: 768px) and (max-width: 991.98px)").matches;
+    }
+
+    function closeMobileSidebar() {
+      document.body.classList.remove("mobile-sidebar-open");
+      backdrop?.setAttribute("aria-hidden", "true");
+      hamburger.setAttribute("aria-expanded", "false");
+    }
+
+    function openMobileSidebar() {
+      document.body.classList.add("mobile-sidebar-open");
+      backdrop?.setAttribute("aria-hidden", "false");
+      hamburger.setAttribute("aria-expanded", "true");
+    }
+
+    function openMobileSearch() {
+      document.body.classList.add("mobile-search-open");
+      document.getElementById("mobileSearch").setAttribute("aria-hidden", "false");
+      closeMobileSidebar();
+      setTimeout(() => mobileSearchInput.focus(), 50);
+    }
+
+    function closeMobileSearch() {
+      document.body.classList.remove("mobile-search-open");
+      document.getElementById("mobileSearch").setAttribute("aria-hidden", "true");
+      mobileSearchInput.blur();
+    }
+
+    function applyTabletDefault() {
+      if (isTablet()) {
+        document.body.classList.add("sidebar-collapsed");
+        hamburger.setAttribute("aria-expanded", "false");
+      }
+      if (isPhone()) {
+        document.body.classList.remove("sidebar-collapsed");
+      }
+    }
+    applyTabletDefault();
+
+    hamburger.addEventListener("click", () => {
+      if (isPhone()) {
+        closeMobileSearch();
+        if (document.body.classList.contains("mobile-sidebar-open")) closeMobileSidebar();
+        else openMobileSidebar();
+      } else {
+        document.body.classList.toggle("sidebar-collapsed");
+        const expanded = !document.body.classList.contains("sidebar-collapsed");
+        hamburger.setAttribute("aria-expanded", String(expanded));
+      }
+    });
+
+    backdrop?.addEventListener("click", () => {
+      closeMobileSidebar();
+      closeMobileSearch();
+    });
+
+    window.addEventListener("resize", () => {
+      if (!isPhone()) {
+        closeMobileSidebar();
+        closeMobileSearch();
+      }
+      if (isTablet()) {
+        document.body.classList.add("sidebar-collapsed");
+        hamburger.setAttribute("aria-expanded", "false");
+      }
+      if (isPhone()) {
+        document.body.classList.remove("sidebar-collapsed");
+      }
+    });
+
+    // ===== Chips filter + Search filter (combined) =====
+    const chips = document.querySelectorAll(".chip");
+    const videoItems = document.querySelectorAll("#videoGrid > article");
+
+    let activeCategory = "All";
+    let searchTerm = "";
+
+    function normalize(s) {
+      return (s || "").toString().toLowerCase().trim();
+    }
+
+    function getVideoText(article) {
+      const title = article.querySelector(".title")?.textContent || "";
+      const channel = article.querySelector(".subtext a")?.textContent || "";
+      const category = article.dataset.category || "";
+      return normalize(`${title} ${channel} ${category}`);
+    }
+
+    function updateVideoCount() {
+      const countEl = document.getElementById("videoCount");
+      const visible = Array.from(videoItems).filter(v => v.style.display !== "none");
+      if (countEl) countEl.textContent = `${visible.length} videos`;
+
+      // No results box
+      if (noResults) {
+        noResults.style.display = (visible.length === 0) ? "block" : "none";
+      }
+    }
+
+    function applyFilters() {
+      const cat = normalize(activeCategory);
+      const isAll = cat === "all";
+      const q = normalize(searchTerm);
+
+      videoItems.forEach(item => {
+        const itemCat = normalize(item.dataset.category || "");
+        const catOk = isAll || itemCat === cat;
+
+        const text = getVideoText(item);
+        const searchOk = q === "" || text.includes(q);
+
+        item.style.display = (catOk && searchOk) ? "" : "none";
+      });
+
+      updateVideoCount();
+    }
+
+    chips.forEach(chip => {
+      chip.addEventListener("click", () => {
+        chips.forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeCategory = chip.textContent.trim();
+        applyFilters();
+      });
+    });
+
+    // ===== Mobile search =====
+    mobileSearchOpen.addEventListener("click", openMobileSearch);
+    mobileSearchClose.addEventListener("click", closeMobileSearch);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeMobileSearch();
+        closeMobileSidebar();
+      }
+    });
+
+    // Live filtering on typing
+    mobileSearchInput.addEventListener("input", () => {
+      searchTerm = mobileSearchInput.value;
+      // keep desktop input in sync if you want
+      if (desktopSearchInput) desktopSearchInput.value = mobileSearchInput.value;
+      applyFilters();
+    });
+
+    // Submit = keep results, then close overlay
+    mobileSearchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      searchTerm = mobileSearchInput.value;
+      applyFilters();
+      closeMobileSearch();
+    });
+
+    // ===== Desktop search =====
+    if (desktopSearchInput) {
+      desktopSearchInput.addEventListener("input", () => {
+        searchTerm = desktopSearchInput.value;
+        // sync to mobile input too
+        mobileSearchInput.value = desktopSearchInput.value;
+        applyFilters();
+      });
+    }
+
+    if (desktopSearchForm) {
+      desktopSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        searchTerm = desktopSearchInput.value;
+        applyFilters();
+      });
+    }
+
+    // Initial
+    applyFilters();
+  </script>
+</body>
+</html>
